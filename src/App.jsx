@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { abonner, lireEtat, mettreAJour } from './pwa.js';
+import { Installation, Donnees } from './Installation.jsx';
 import { CONTRATS, SEUILS, POIGNEES, PRIMES_POIGNEE, MODES, REGLAGES_DEFAUT, avecPartenaire, nbJoueurs, coefficientsValides, scoresDonne } from './scoring.js';
 
 function useStocke(cle, initial) {
@@ -18,17 +20,27 @@ export default function App() {
   const [onglet, setOnglet] = useState('parties');
   const [ouverte, setOuverte] = useState(null);
   const partie = parties.find((p) => p.id === ouverte);
+  const [versionImport, setVersionImport] = useState(0);
+  const { majDisponible } = useSyncExternalStore(abonner, lireEtat);
   const majPartie = (p) => setParties(parties.map((x) => (x.id === p.id ? p : x)));
 
   return (
     <main>
       <h1>Tarot</h1>
+      {majDisponible && <button className="principal" onClick={mettreAJour}>Nouvelle version disponible : mettre à jour</button>}
       <nav>
         <button className={onglet === 'parties' ? 'actif' : ''} onClick={() => { setOnglet('parties'); setOuverte(null); }}>Parties</button>
         <button className={onglet === 'parametres' ? 'actif' : ''} onClick={() => setOnglet('parametres')}>Paramètres</button>
       </nav>
 
-      {onglet === 'parametres' && <Parametres reglages={reglages} setReglages={setReglages} />}
+      {onglet === 'parametres' && (
+        <>
+          {/* la clé recharge le formulaire après un import */}
+          <Parametres key={versionImport} reglages={reglages} setReglages={setReglages} />
+          <Installation />
+          <Donnees parties={parties} setParties={setParties} setReglages={(r) => { setReglages(r); setVersionImport((v) => v + 1); }} />
+        </>
+      )}
 
       {onglet === 'parties' && !partie && (
         <>
